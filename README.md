@@ -10,4 +10,4 @@ Build this container like this: docker build -t tierconfigbuilder .
 
 Run the container like this: docker run -it -v $PWD/myconfigs:/output tierconfigbuilder
 
-Your config will be a zipfile in a child directory of the current directory named 'myconfigs'.
+Your config will be a zipfile in a child directory of the current directory named 'myconfigs' and should work on either a Linux or a Windows release.
