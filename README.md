@@ -5,3 +5,9 @@ This container runs the configBuilder script and generates a Shibb IdP config fo
 The config is written to /output in the container, which users should bind-mount to a directory of their choosing.
 
 The result is a zipfile with a Shibb IdP/Tomcat config.
+
+Build this container like this: docker build -t tierconfigbuilder .
+
+Run the container like this: docker run -it -v $PWD/myconfigs:/output tierconfigbuilder
+
+Your config will be a zipfile in a child directory of the current directory named 'myconfigs'.
