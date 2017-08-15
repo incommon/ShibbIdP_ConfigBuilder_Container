@@ -1,5 +1,5 @@
 registry="docker.io"
-maintainer="internet2"
+maintainer="tier"
 basename="shibbidp_configbuilder_container"
 imagename="shibbidp_configbuilder_container"
 version="0.1"
