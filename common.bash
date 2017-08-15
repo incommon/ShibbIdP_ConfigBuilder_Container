@@ -1,0 +1,5 @@
+registry="docker.io"
+maintainer="internet2"
+basename="ShibbIdP_ConfigBuilder_Container"
+imagename="ShibbIdP_ConfigBuilder_Container"
+version="0.1"
