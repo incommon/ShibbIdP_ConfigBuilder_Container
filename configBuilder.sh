@@ -54,6 +54,8 @@ mkdir -p config/shib-idp/messages
 mkdir -p config/shib-idp/metadata
 mkdir -p logs/shib-idp
 
+#grab copy of Dockerfile (from host filesystem mount)
+cp -f /output/Dockerfile .
 
 ##############################################################
 ### download default/TIER config for both shibb and tomcat ###
