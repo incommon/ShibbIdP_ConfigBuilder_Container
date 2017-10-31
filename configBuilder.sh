@@ -542,10 +542,14 @@ echo ""
 fi
 
 #copy files directly instead of zipping
-cp -R ./* /output
-rm -f /ouput/Dockerfile
-rm -f /ouput/configBuilder.sh
-rm -f /ouput/setup.log
+mkdir -p /output-tmp
+cp -R ./* /output-tmp
+rm -f /ouput-tmp/Dockerfile
+rm -f /ouput-tmp/configBuilder.sh
+rm -f /ouput-tmp/setup.log
+cp -R /output-tmp/* /output
+rm -rf /output-tmp/*
+rmdir /output-tmp
 
 
 #echo ""
