@@ -502,21 +502,6 @@ fi
 sed "s#keystorePass=\"password\"#keystorePass=\"${STOREPWD}\"#" ${TOMCFG}/server.xml.dist > ${TOMCFG}/server.xml
 
 
-echo ""
-echo "Archiving generated config..."
-echo ""
-#ensure zip
-command -v zip >/dev/null 2>&1 || { echo >&2 "ERROR: zip is required, but doesn't appear to be installed.  Aborting..."; exit 1; }
-FILENAME=./shib-idp-config_`date +%m%d%Y-%H%M%S`.zip
-zip -r ${FILENAME} ./* > /dev/null
-
-#special for the special-purpose container
-cp ${FILENAME} /output
-zip -d /output/${FILENAME:2} "configBuilder.sh"
-zip -d /output/${FILENAME:2} "Dockerfile"
-zip -d /output/${FILENAME:2} "setup.log"
-echo copied archive to output location...
-
 # if the user chose a hybrid config, then generate a directory containing the config with secrets removed
 # copy files
 if [ ${BURNMOUNT} == "hybrid" ]; then
@@ -551,6 +536,24 @@ echo Your secrets were removed from the main config and stored in $destPath/SECR
 echo ""
 
 fi
+
+
+echo ""
+echo "Archiving generated config..."
+echo ""
+#ensure zip
+command -v zip >/dev/null 2>&1 || { echo >&2 "ERROR: zip is required, but doesn't appear to be installed.  Aborting..."; exit 1; }
+FILENAME=./shib-idp-config_`date +%m%d%Y-%H%M%S`.zip
+zip -r ${FILENAME} ./* > /dev/null
+
+#special for the special-purpose container
+cp ${FILENAME} /output
+zip -d /output/${FILENAME:2} "configBuilder.sh"
+zip -d /output/${FILENAME:2} "Dockerfile"
+zip -d /output/${FILENAME:2} "setup.log"
+echo copied archive to output location...
+
+
 
 
 ############################################################################################################################
