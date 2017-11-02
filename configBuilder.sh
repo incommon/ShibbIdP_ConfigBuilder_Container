@@ -552,8 +552,8 @@ fi
 #copy files directly instead of zipping
 mkdir -p /output-tmp
 cp -R ./* /output-tmp
-rm -f /ouput-tmp/configBuilder.sh
-rm -f /ouput-tmp/setup.log
+rm -f /output-tmp/configBuilder.sh
+rm -f /output-tmp/setup.log
 cp -Rf /output-tmp/* /output
 rm -rf /output-tmp/*
 rmdir /output-tmp
