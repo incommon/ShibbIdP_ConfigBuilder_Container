@@ -431,7 +431,7 @@ rmdir crypto-work-tmp
 #############################
 CERTFILE=${SHBCREDS}/idp-signing.crt
 CERT="$(grep -v '^-----' $CERTFILE)"
-ENTITYID=https://${FQDN}/idp/shibboleth/
+ENTITYID=https://${FQDN}/idp/shibboleth
 BASEURL=https://${FQDN}
 
 cat > ${SHBMD}/idp-metadata.xml <<EOF
