@@ -555,6 +555,18 @@ EOF
 
 fi
 
+if [ ${USESECRETS} == "YES" ] && [ ${BUILD_ENV} == "WINDOWS" ]; then
+  echo "Configuring Dockerfile for use of secrets in a Windows container."
+
+  mv -f Dockerfile Dockerfile.setup
+  cat <<EOF > docker_edit.sed
+s/^#!# RUN /RUN /
+EOF
+  rm -f Dockerfile
+  sed -f docker_edit.sed Dockerfile.setup > Dockerfile
+  rm -f Dockerfile.setup
+  rm -f docker_edit.sed
+fi
 
 # configure SSL keystore password in tomcat's config file: 
 #    conf/tomcat/server.xml replace: keystorePass="password"
