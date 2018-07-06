@@ -13,15 +13,15 @@ ARG SHBMSGS=config\\shib-idp\\messages
 ARG SHBMD=config\\shib-idp\\metadata
 ARG SHBLOG=logs\\shib-idp
 
-#ADD $TOMCFG c:\\Tomcat\\conf
-#ADD $TOMCERT c:\\sslcert
-#ADD $TOMWWWROOT c:\\Tomcat\\webapps\\ROOT
-#ADD $SHBCFG c:\\opt\\shibboleth-idp\\conf
-#ADD $SHBCREDS c:\\opt\\shibboleth-idp\\credentials
-#ADD $SHBVIEWS c:\\opt\\shibboleth-idp\\views
-#ADD $SHBEDWAPP c:\\opt\\shibboleth-idp\\edit-webapp
-#ADD $SHBMSGS c:\\opt\\shibboleth-idp\\messages
-#ADD $SHBMD c:\\opt\\shibboleth-idp\\metadata
+ADD $TOMCFG c:\\Tomcat\\conf
+ADD $TOMCERT c:\\sslcert
+ADD $TOMWWWROOT c:\\Tomcat\\webapps\\ROOT
+ADD $SHBCFG c:\\opt\\shibboleth-idp\\conf
+ADD $SHBCREDS c:\\opt\\shibboleth-idp\\credentials
+ADD $SHBVIEWS c:\\opt\\shibboleth-idp\\views
+ADD $SHBEDWAPP c:\\opt\\shibboleth-idp\\edit-webapp
+ADD $SHBMSGS c:\\opt\\shibboleth-idp\\messages
+ADD $SHBMD c:\\opt\\shibboleth-idp\\metadata
 
 # Uncomment if using secrets; removes existing files from the container so that secrets can propagate (issue with Windows containers)
 # RUN del c:\opt\shibboleth-idp\conf\idp.properties
