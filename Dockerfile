@@ -24,6 +24,7 @@ RUN rpm --import http://repos.azulsystems.com/RPM-GPG-KEY-azulsystems \
 RUN mkdir -p /output && mkdir -p /scriptrun
 COPY configBuilder.sh /scriptrun
 COPY Dockerfile.template /
+COPY Dockerfile.windows.template /
 RUN chmod 755 /scriptrun/configBuilder.sh
 
 CMD /scriptrun/configBuilder.sh
