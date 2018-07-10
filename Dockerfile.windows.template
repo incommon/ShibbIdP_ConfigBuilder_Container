@@ -14,7 +14,7 @@ ARG SHBMD=config\\shib-idp\\metadata
 ARG SHBLOG=logs\\shib-idp
 
 ADD $TOMCFG c:\\Tomcat\\conf
-ADD $TOMCERT c:\\sslcert
+ADD $TOMCERT c:\\opt\\certs
 ADD $TOMWWWROOT c:\\Tomcat\\webapps\\ROOT
 ADD $SHBCFG c:\\opt\\shibboleth-idp\\conf
 ADD $SHBCREDS c:\\opt\\shibboleth-idp\\credentials
