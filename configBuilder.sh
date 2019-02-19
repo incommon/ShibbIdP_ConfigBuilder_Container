@@ -103,8 +103,10 @@ mkdir -p config/shib-idp/metadata
 ##############################################################
 #
 echo "Downloading TIER default configs"
-wget -q -O ${TMP_DIR_S}.zip ${SHB_CFG_URL}  > /dev/null
-wget -q -O ${TMP_DIR_T}.zip ${TOM_CFG_URL}  > /dev/null
+#wget -q -O ${TMP_DIR_S}.zip ${SHB_CFG_URL}  > /dev/null
+#wget -q -O ${TMP_DIR_T}.zip ${TOM_CFG_URL}  > /dev/null
+curl -kLo ${TMP_DIR_S}.zip ${SHB_CFG_URL} > /dev/null
+curl -kLo ${TMP_DIR_T}.zip ${TOM_CFG_URL} > /dev/null
 
 
 ######################
