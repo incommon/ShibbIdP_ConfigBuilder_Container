@@ -445,8 +445,6 @@ WINDOWS | windows)
 esac
 
 
-# if the user chose to use secrets, then generate a directory containing the config with secrets removed
-
 #copy files directly instead of zipping
 mkdir -p /output-tmp
 cp -R ./* /output-tmp
