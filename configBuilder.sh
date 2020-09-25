@@ -47,7 +47,14 @@ USESECRETS=None
 mkdir -p config/tomcat
 mkdir -p credentials/tomcat
 mkdir -p wwwroot
+mkdir -p config/shib-idp/views
+mkdir -p config/shib-idp/messages
+mkdir -p config/shib-idp/edit-webapp
+mkdir -p config/shib-idp/flows
 mkdir -p config/shib-idp/conf
+mkdir -p config/shib-idp/conf/authn
+mkdir -p config/shib-idp/conf/attributes
+mkdir -p config/shib-idp/conf/intercept
 mkdir -p credentials/shib-idp
 mkdir -p config/shib-idp/metadata
 
