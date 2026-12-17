@@ -7,10 +7,10 @@ cd /scriptrun
 
 
 # script config items
-#SHB_CFG_URL=https://github.internet2.edu/docker/shib-idp-conftree/archive/4.1-InCommon.zip
-SHB_CFG_URL=https://github.internet2.edu/docker/shib-idp-conftree/archive/refs/heads/5.0-InCommon.zip
-#TOM_CFG_URL=https://github.internet2.edu/docker/shib-idp-tomcat-config/archive/master.zip
-TOM_CFG_URL=https://github.internet2.edu/docker/shib-idp-tomcat-config/archive/refs/heads/tomcat10-1.zip
+#SHB_CFG_URL=https://github.com/incommon/shib-idp-conftree/archive/refs/heads/4.1-InCommon.zip
+SHB_CFG_URL=https://github.com/incommon/shib-idp-conftree/archive/refs/heads/5.0-InCommon.zip
+#TOM_CFG_URL=https://github.com/incommon/shib-idp-tomcat-config/archive/refs/heads/master.zip
+TOM_CFG_URL=https://github.com/incommon/shib-idp-tomcat-config/archive/refs/heads/tomcat10-1.zip
 TMP_DIR_S=/tmp/5.0-InCommon
 TMP_DIR_T=/tmp/tomcfg
 TMP_DIR_D=/tmp/buildfiles
