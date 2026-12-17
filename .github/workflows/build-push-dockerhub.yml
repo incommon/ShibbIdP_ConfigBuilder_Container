@@ -1,0 +1,273 @@
+name: Build and push to Docker Hub
+
+# GitHub Actions replacement for the Jenkinsfile (build -> Trivy -> push to Docker
+# Hub), adapted from the shib-idp migration.
+#
+# ConfigBuilder is a multi-arch (amd64+arm64) tool container. The image
+# name/maintainer come from common.bash -- NOT the GitHub repo name -- so the
+# published image stays **i2incommon/shibbidp_configbuilder_container**.
+#   master            -> :latest
+#   any other branch  -> :<branch-name lowercased>   (matches the Jenkinsfile)
+#
+# A branch only builds once this file exists on it, so the one-time push of this
+# workflow to master will NOT mass-trigger the other branches; cut new release
+# branches from one that already has the file (as with the Jenkins multibranch job).
+#
+# Dropped from Jenkins: the Clean/Cleanup stages and the github.internet2.edu
+# docker/util.git dependency (bin/destroy.sh) -- unneeded on ephemeral runners.
+
+on:
+  push:
+    branches: ['**']
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write # Trivy SARIF -> Security tab (needs GHAS)
+  actions: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  context:
+    name: Resolve build context
+    runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.ctx.outputs.image }}
+      tag: ${{ steps.ctx.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: ctx
+        shell: bash
+        run: |
+          # maintainer/imagename come from common.bash, as the Jenkinsfile read them.
+          source ./common.bash
+          image="${maintainer}/${imagename}"
+          if [ "$GITHUB_REF_NAME" = "master" ]; then
+            tag="latest"
+          else
+            # Jenkins lowercased non-master branch names; '/' is invalid in a tag.
+            tag="$(echo "$GITHUB_REF_NAME" | tr '[:upper:]' '[:lower:]' | tr '/' '-')"
+          fi
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Building $GITHUB_REF_NAME -> $image:$tag"
+
+  notify-start:
+    name: Slack (start)
+    runs-on: ubuntu-latest
+    outputs:
+      ts: ${{ steps.post.outputs.ts }}
+      channel_id: ${{ steps.post.outputs.channel_id }}
+      started_at: ${{ steps.clock.outputs.started_at }}
+    steps:
+      - id: clock
+        run: echo "started_at=$(date +%s)" >> "$GITHUB_OUTPUT"
+      - id: post
+        uses: slackapi/slack-github-action@v2
+        continue-on-error: true
+        with:
+          method: chat.postMessage
+          token: ${{ secrets.SLACK_BOT_TOKEN }}
+          payload: |
+            channel: "${{ vars.SLACK_CHANNEL || '#trusted-access-platform-build-log' }}"
+            text: ":hourglass_flowing_sand: *${{ github.event.repository.name }}* `${{ github.ref_name }}` build started by ${{ github.actor }} (<${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|run ${{ github.run_number }}>)"
+
+  build-push:
+    name: Build, scan and push (multi-arch)
+    needs: [context, notify-start]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90 # arm64 builds under QEMU are slow
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ vars.DOCKERHUB_USER }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      # QEMU lets the amd64 runner build the arm64 half of the manifest.
+      - uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@v3
+
+      # Build amd64 and load locally so Trivy scans the exact image; no-cache mimics
+      # Jenkins. If the scan passes, the multi-arch push below reuses these layers.
+      - name: Build image for scanning (amd64, local)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          no-cache: true
+          tags: ${{ needs.context.outputs.image }}:scan
+
+      - name: Trivy scan (report -> SARIF)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ${{ needs.context.outputs.image }}:scan
+          scan-type: image
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          format: sarif
+          output: trivy-results.sarif
+          exit-code: '0'
+
+      - name: Upload Trivy SARIF
+        uses: github/codeql-action/upload-sarif@v4
+        continue-on-error: true
+        with:
+          sarif_file: trivy-results.sarif
+          category: trivy
+
+      - name: Trivy scan (report -> table)
+        continue-on-error: true
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ${{ needs.context.outputs.image }}:scan
+          scan-type: image
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          format: table
+          output: trivy-table.txt
+          exit-code: '0'
+
+      - name: Trivy results to job summary
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          IMAGE_TAG: ${{ needs.context.outputs.tag }}
+        run: |
+          {
+            echo "## Trivy image scan — HIGH/CRITICAL (fixed)"
+            echo "Tag \`$IMAGE_TAG\` · scanned before push · fatal gate = OS CRITICAL only"
+            echo
+            if [ -s trivy-table.txt ]; then
+              echo '```'
+              cat trivy-table.txt
+              echo '```'
+            else
+              echo "_No HIGH/CRITICAL findings (or the report step produced no output)._"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Trivy reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-reports-${{ needs.context.outputs.tag }}
+          path: |
+            trivy-results.sarif
+            trivy-table.txt
+          if-no-files-found: warn
+          retention-days: 30
+
+      # The Jenkins fatal gate scanned OS packages ONLY (its os,library fatal line was
+      # commented) because the image's bundled Java carries library CVEs this repo
+      # can't fix. Replicate that: set TRIVY_PKG_TYPES=os for the fatal step only
+      # (via $GITHUB_ENV, after the os,library report steps above have run).
+      - name: Restrict fatal scan to OS packages
+        run: echo "TRIVY_PKG_TYPES=os" >> "$GITHUB_ENV"
+
+      - name: Trivy scan (fatal on OS CRITICAL)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ${{ needs.context.outputs.image }}:scan
+          scan-type: image
+          scanners: vuln
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: Build and push (multi-arch)
+        id: push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ needs.context.outputs.image }}:${{ needs.context.outputs.tag }}
+          provenance: false
+
+      - name: Summary
+        env:
+          IMAGE: ${{ needs.context.outputs.image }}
+          TAG: ${{ needs.context.outputs.tag }}
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          {
+            echo "### Pushed to Docker Hub"
+            echo
+            echo "\`$IMAGE:$TAG\`"
+            echo "Digest: \`$DIGEST\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  notify-done:
+    name: Slack (result)
+    needs: [context, notify-start, build-push]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Compose message
+        id: msg
+        env:
+          BUILD: ${{ needs.build-push.result }}
+          IMAGE: ${{ needs.context.outputs.image }}
+          TAG: ${{ needs.context.outputs.tag }}
+          DIGEST: ${{ needs.build-push.outputs.digest }}
+          STARTED_AT: ${{ needs.notify-start.outputs.started_at }}
+        run: |
+          case "$BUILD" in
+            success)   overall=':white_check_mark:';;
+            failure)   overall=':x:';;
+            cancelled) overall=':no_entry_sign:';;
+            skipped)   overall=':fast_forward:';;
+            *)         overall=':heavy_minus_sign:';;
+          esac
+          elapsed=""
+          if [ -n "$STARTED_AT" ]; then
+            secs=$(( $(date +%s) - STARTED_AT ))
+            elapsed="  :stopwatch: $(printf '%dm %ds' $((secs/60)) $((secs%60)))"
+          fi
+          {
+            echo "text<<EOF"
+            echo "$overall *${{ github.event.repository.name }}* \`${{ github.ref_name }}\` → \`$IMAGE:$TAG\` — build+push: $BUILD (<${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|run ${{ github.run_number }}>)$elapsed"
+            if [ -n "$DIGEST" ]; then echo "\`$DIGEST\`"; fi
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Update Slack message
+        if: needs.notify-start.outputs.ts != ''
+        uses: slackapi/slack-github-action@v2
+        continue-on-error: true
+        with:
+          method: chat.update
+          token: ${{ secrets.SLACK_BOT_TOKEN }}
+          payload: |
+            channel: "${{ needs.notify-start.outputs.channel_id }}"
+            ts: "${{ needs.notify-start.outputs.ts }}"
+            text: ${{ toJSON(steps.msg.outputs.text) }}
+
+      - name: Post Slack message (no start message to update)
+        if: needs.notify-start.outputs.ts == ''
+        uses: slackapi/slack-github-action@v2
+        continue-on-error: true
+        with:
+          method: chat.postMessage
+          token: ${{ secrets.SLACK_BOT_TOKEN }}
+          payload: |
+            channel: "${{ vars.SLACK_CHANNEL || '#trusted-access-platform-build-log' }}"
+            text: ${{ toJSON(steps.msg.outputs.text) }}
