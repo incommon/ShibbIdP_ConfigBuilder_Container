@@ -105,7 +105,7 @@ jobs:
       # Build amd64 and load locally so Trivy scans the exact image; no-cache mimics
       # Jenkins. If the scan passes, the multi-arch push below reuses these layers.
       - name: Build image for scanning (amd64, local)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           platforms: linux/amd64
@@ -194,7 +194,7 @@ jobs:
 
       - name: Build and push (multi-arch)
         id: push
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           platforms: linux/amd64,linux/arm64
